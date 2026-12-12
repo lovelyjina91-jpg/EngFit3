@@ -146,7 +146,7 @@
   }
   // 12/06 교육청 듣기평가 5문제: items[i].src = ["audio/listen/..."] 처럼 공용 소리 경로를 그대로 씀
   function url(name) { if (name.indexOf("audio/") === 0) return name + ".mp3?v=" + (CV.ver || "1"); return BASE + name + ".mp3?v=" + (CV.ver || "1"); }
-  function stop() { playToken++; try { var t = document.getElementById("cv-tap"); if (t) t.remove(); } catch (e) {} try { aud.pause(); } catch (e) {} try { if (PAGE) { clearTimeout(window.REPT); window.AUD.pause(); } } catch (e) {} }
+  function stop() { playToken++; try { aud.pause(); } catch (e) {} try { if (PAGE) { clearTimeout(window.REPT); window.AUD.pause(); } } catch (e) {} }
   // 이름 목록을 차례로 재생, 끝나면 done(). 파일이 없거나 재생이 막히면 건너뜀. 안전장치: 한 파일당 최대 20초.
   function playSeq(names, done) {
     stop();
@@ -161,29 +161,9 @@
       guard = setTimeout(next, 45000);
       aud.src = url(n);
       var p = aud.play();
-      if (p && p.catch) p.catch(function (e) {
-        if (my !== playToken) return;
-        clearTimeout(guard);
-        // 12/12 갤럭시(카톡·삼성 인터넷)에서 자동 재생이 막히면 소리 없이 넘어가던 문제 → 「눌러서 듣기」 버튼으로 학생이 직접 틀게 함
-        if (e && e.name === "NotAllowedError") { tapToPlay(my, function () { guard = setTimeout(next, 45000); }, function () { guard = setTimeout(next, 2500); }); return; }
-        guard = setTimeout(next, 2500);
-      });
+      if (p && p.catch) p.catch(function () { if (my === playToken) { clearTimeout(guard); guard = setTimeout(next, 2500); } });
     }
     next();
-  }
-  // 재생이 막혔을 때: 화면에 큰 🔊 버튼을 띄우고, 학생이 누르면 (진짜 터치 안에서) 같은 소리를 다시 재생
-  function tapToPlay(my, onPlay, onFail) {
-    var old = document.getElementById("cv-tap"); if (old) old.remove();
-    var b = document.createElement("button");
-    b.id = "cv-tap"; b.type = "button"; b.textContent = "🔊 눌러서 소리 듣기";
-    b.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;font-family:inherit;font-size:20px;font-weight:800;color:#fff;background:#f4a100;border:0;border-radius:18px;padding:18px 26px;box-shadow:0 6px 24px rgba(0,0,0,.25);cursor:pointer";
-    b.onclick = function () {
-      b.remove();
-      if (my !== playToken) return;
-      var q = aud.play();
-      if (q && q.then) q.then(onPlay, onFail); else onPlay();
-    };
-    document.body.appendChild(b);
   }
 
   function setLocked(on) {
@@ -300,7 +280,7 @@
     var ci = conceptAt(idx);
     if (ci >= 0) {
       cdone[ci] = 1;
-      var pre = []; if (!greeted) { greeted = true; if (!CV.noGreet) pre.push("g"); }
+      var pre = []; if (!greeted) { greeted = true; pre.push("g"); }
       hideQ(true);
       showConcept(ci, pre, function () { hideQ(false); startQ(idx); });
       return r;
@@ -311,7 +291,7 @@
   function startQ(idx) {
     var it = items[idx] || {}, n = idx + 1;
     var seq = [];
-    if (!greeted) { greeted = true; if (!CV.noGreet) seq.push("g"); }
+    if (!greeted) { greeted = true; seq.push("g"); }
     if (it.k) seq.push("k" + n);
     seq = seq.concat(parts("q", n, it.q));
     if (it.src) seq = seq.concat(it.src);
