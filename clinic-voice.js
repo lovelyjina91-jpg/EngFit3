@@ -112,21 +112,7 @@
   var origPlayQ = PAGE ? window.playQ : null, quietPage = false;
   if (PAGE) {
     FX.watch(window.AUD);
-    // 12/18 다은 jde-1216 "첨부터 문제소리가 나오고 소리겹침": 선생님 목소리(인사·개념·칭찬)나 소리 확인이 나오는 동안,
-    // 또는 보기가 잠겨 있는 동안에는 페이지가 스스로 단어 소리를 내지 않게 막는다. 단어는 pageSay 가 차례에 맞춰 들려줌.
-    window.playQ = function (i) {
-      if (quietPage || pageBusy()) return;
-      stop();
-      return origPlayQ.apply(this, arguments);
-    };
-  }
-  function pageBusy() {
-    try {
-      if (!aud.paused && !aud.ended) return true;
-      if (typeof vfx !== "undefined" && vfx && !vfx.paused && !vfx.ended) return true;
-      if (document.querySelector(".cv-concept, .sc-ch, #choices .cv-lock, #choices button:disabled")) return true;
-    } catch (e) {}
-    return false;
+    window.playQ = function (i) { if (quietPage) return; return origPlayQ.apply(this, arguments); };
   }
   function pageSay(i, done) {
     var A = window.AUD, n = 0, fin = false, g = setTimeout(end, 9000);
@@ -288,9 +274,7 @@
       soundCheck(function () { window.showQuestion.apply(self, args); });
       return;
     }
-    if (PAGE) quietPage = true;   // 문제 화면이 뜰 때 페이지가 바로 단어를 틀지 않게 (차례대로 pageSay 가 들려줌)
-    var r;
-    try { r = origShow.apply(this, arguments); } finally { quietPage = false; }
+    var r = origShow.apply(this, arguments);
     var idx = window.current;
     if (!FX.started()) FX.start();
     var ci = conceptAt(idx);
